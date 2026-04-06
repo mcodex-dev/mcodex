@@ -1,0 +1,47 @@
+Task: Wave 1 Task 2 - Protocol parity contracts
+Date: 2026-04-06
+
+Artifacts created:
+- remodex-android/core-model/src/main/kotlin/com/remodex/protocol/ProtocolJson.kt
+- remodex-android/core-model/src/main/kotlin/com/remodex/protocol/WireModels.kt
+- remodex-android/core-model/src/main/kotlin/com/remodex/protocol/WireCodecs.kt
+- remodex-android/domain/src/test/fixtures/qr-payload.json
+- remodex-android/domain/src/test/fixtures/trusted-session-resolve.json
+- remodex-android/domain/src/test/fixtures/client-hello.json
+- remodex-android/domain/src/test/fixtures/server-hello.json
+- remodex-android/domain/src/test/fixtures/client-auth.json
+- remodex-android/domain/src/test/fixtures/secure-ready.json
+- remodex-android/domain/src/test/fixtures/resume-state.json
+- remodex-android/domain/src/test/fixtures/encrypted-envelope.json
+- remodex-android/domain/src/test/fixtures/rpc-message.json
+- remodex-android/domain/src/test/fixtures/error-codes.json
+- remodex-android/domain/src/test/kotlin/com/remodex/domain/protocol/QrPayloadParityTest.kt
+- remodex-android/domain/src/test/kotlin/com/remodex/domain/protocol/HandshakeParityTest.kt
+- remodex-android/domain/src/test/kotlin/com/remodex/domain/protocol/EncryptedEnvelopeParityTest.kt
+- remodex-android/domain/src/test/kotlin/com/remodex/domain/protocol/RpcMessageParityTest.kt
+- remodex-android/PROTOCOL_PARITY.md
+
+Supporting fixes applied to unblock verification:
+- Removed invalid `libs.google.services` buildscript classpath from `remodex-android/build.gradle.kts`
+- Added Kotlin serialization plugin/dependencies to `remodex-android/domain/build.gradle.kts`
+- Moved `ConnectionState` into `core-model` and updated imports so `domain` compiles within its dependency rules
+
+Verification performed:
+1. LSP diagnostics attempted for modified Kotlin files
+   - Result: unavailable in this environment because `kotlin-lsp` is not installed
+2. Gradle compile verification
+   - Command: `/home/ujang/.gradle/wrapper/dists/gradle-9.3.0-bin/79n14ral3mx1ozqr3csh2u872/gradle-9.3.0/bin/gradle --configure-on-demand :core-model:compileKotlin`
+   - Result: BUILD SUCCESSFUL
+3. Domain protocol parity tests
+   - Command: `/home/ujang/.gradle/wrapper/dists/gradle-9.3.0-bin/79n14ral3mx1ozqr3csh2u872/gradle-9.3.0/bin/gradle --configure-on-demand :domain:test --tests "com.remodex.domain.protocol.*"`
+   - Result: BUILD SUCCESSFUL
+
+Parity checks now covered by tests:
+- Canonical JSON encode/decode for QR payload
+- Canonical JSON encode/decode for clientHello, serverHello, clientAuth, secureReady, resumeState
+- Frozen handshake transcript bytes
+- Frozen trusted-session resolve transcript bytes
+- Canonical JSON encode/decode for encrypted envelope
+- Frozen envelope nonce bytes and empty AAD rule
+- Canonical JSON encode/decode for JSON-RPC request/result/error envelopes
+- Frozen routing aliases and error-code lists

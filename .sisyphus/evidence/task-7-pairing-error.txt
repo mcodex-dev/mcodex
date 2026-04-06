@@ -1,0 +1,7 @@
+Task 7 Verification Constraints
+===============================
+
+- `lsp_diagnostics` could not run on Kotlin files because `kotlin-lsp` / `kotlin-ls` is configured but not installed.
+- Gradle-based test/build verification could not run because this environment has neither a checked-in `gradlew` wrapper nor a system `gradle` executable.
+
+No additional runtime errors were captured beyond those environment limitations.

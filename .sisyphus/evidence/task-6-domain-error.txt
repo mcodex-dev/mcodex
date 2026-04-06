@@ -1,0 +1,19 @@
+Verification blockers for Task 6
+
+1. `lsp_diagnostics` failed for all modified Kotlin paths:
+   - Error: `LSP server 'kotlin-ls' is configured but NOT INSTALLED.`
+   - Detail: `Command not found: kotlin-lsp`
+
+2. Gradle CLI unavailable:
+   - Command: `gradle -v`
+   - Result: `zsh:1: command not found: gradle`
+
+3. Gradle wrapper missing from Android project:
+   - Command: `./gradlew test`
+   - Result: `zsh:1: no such file or directory: ./gradlew`
+
+4. Kotlin compiler unavailable:
+   - Command: `kotlinc -version`
+   - Result: `zsh:1: command not found: kotlinc`
+
+Because of those environment constraints, executable test/build confirmation could not be completed here.

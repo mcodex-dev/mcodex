@@ -1,0 +1,41 @@
+Task 9 - Platform Services Evidence
+Date: 2026-04-06
+
+Implemented:
+- CameraX QR scanner permission-state handling in core-ui
+- FCM payload parsing, channel creation, token storage, foreground suppression, and tap routing in core-notifications
+- Biometric availability mapping in core-crypto
+- Haptic signal mapping with safe no-op degradation in core-ui
+- App-side notification navigation integration in MainActivity/NavGraph
+- Notification-open thread refresh fallback in TurnViewModel
+
+Changed files:
+- remodex-android/core-ui/src/main/java/com/remodex/ui/components/camera/CameraPermissionState.kt
+- remodex-android/core-ui/src/main/java/com/remodex/ui/components/camera/CameraXQRScanner.kt
+- remodex-android/core-ui/src/main/java/com/remodex/ui/util/HapticSignal.kt
+- remodex-android/core-ui/src/main/java/com/remodex/ui/util/HapticFeedback.kt
+- remodex-android/core-ui/src/test/java/com/remodex/ui/components/camera/CameraPermissionStateTest.kt
+- remodex-android/core-ui/src/test/java/com/remodex/ui/util/HapticSignalTest.kt
+- remodex-android/core-crypto/src/main/java/com/remodex/security/BiometricAvailability.kt
+- remodex-android/core-crypto/src/main/java/com/remodex/security/BiometricHelper.kt
+- remodex-android/core-crypto/src/test/java/com/remodex/security/BiometricAvailabilityTest.kt
+- remodex-android/core-notifications/src/main/java/com/remodex/service/push/RemodexNotificationModels.kt
+- remodex-android/core-notifications/src/main/java/com/remodex/service/push/PushTokenStore.kt
+- remodex-android/core-notifications/src/main/java/com/remodex/service/push/RemodexMessagingService.kt
+- remodex-android/core-notifications/src/test/java/com/remodex/service/push/RemodexNotificationModelsTest.kt
+- remodex-android/app/src/main/java/com/remodex/MainActivity.kt
+- remodex-android/app/src/main/java/com/remodex/ui/navigation/RenodexNavGraph.kt
+- remodex-android/feature-timeline/src/main/java/com/remodex/ui/viewmodel/TurnViewModel.kt
+
+Verification attempted:
+- Kotlin LSP diagnostics on changed Kotlin files
+- Gradle unit-test/build execution for core-ui, core-crypto, core-notifications, and app
+
+Verification blockers:
+- kotlin-lsp not installed in this environment
+- No Gradle wrapper present in the checkout
+- No system gradle binary present in the environment
+
+Result:
+- Static file-level sanity review completed
+- Unit tests added for each touched platform service area so a normal Android environment can execute verification immediately

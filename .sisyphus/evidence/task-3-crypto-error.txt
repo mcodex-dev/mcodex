@@ -1,0 +1,11 @@
+Task 3 - Core Crypto Boundary Verification Errors
+Date: 2026-04-06
+
+Environment blockers
+- `remodex-android/gradlew` is missing, so local Gradle wrapper execution is unavailable.
+- No system `gradle` binary is installed in the environment.
+- Kotlin LSP is configured but `kotlin-lsp` is not installed, so LSP diagnostics cannot run.
+
+Review orchestration blockers
+- Initial QA/context review launches failed because the requested subagent aliases were not available or licensed in this environment.
+- Successful fallback reviews still completed via `oracle` and `explore` agents and were used for the corrective pass captured in `task-3-crypto.txt`.

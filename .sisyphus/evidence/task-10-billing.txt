@@ -1,0 +1,43 @@
+Task 10 - Billing Integration Evidence
+Date: 2026-04-06
+
+Implemented:
+- RevenueCat-backed billing client/config abstraction in `core-billing`
+- One-time SDK initialization in `RemodexApplication`
+- Manifest-driven RevenueCat API key, entitlement id, and offering id wiring
+- Entitlement refresh/check flow through RevenueCat customer info
+- Offering fetch normalization with monthly -> annual -> other ordering
+- Purchase flow with friendly handling for cancel, pending, already-owned, store, and configuration failures
+- Restore purchases flow with entitlement refresh and no-active-purchases messaging
+- Paywall screen updates to fetch entitlements before loading pricing, retry unavailable offerings, disable actions while loading, and complete from subscription state
+- Unit tests for `BillingManager` and `PaywallViewModel`
+
+Changed files:
+- remodex-android/core-model/src/main/kotlin/com/remodex/core/model/BillingModels.kt
+- remodex-android/core-billing/src/main/java/com/remodex/billing/BillingManager.kt
+- remodex-android/core-billing/src/main/java/com/remodex/billing/RevenueCatBillingClient.kt
+- remodex-android/core-billing/build.gradle.kts
+- remodex-android/core-billing/src/test/java/com/remodex/billing/BillingManagerTest.kt
+- remodex-android/app/src/main/java/com/remodex/RemodexApplication.kt
+- remodex-android/app/src/main/java/com/remodex/di/AppBillingRepository.kt
+- remodex-android/app/build.gradle.kts
+- remodex-android/app/src/main/AndroidManifest.xml
+- remodex-android/feature-billing/src/main/java/com/remodex/ui/viewmodel/PaywallViewModel.kt
+- remodex-android/feature-billing/src/main/java/com/remodex/ui/screens/PaywallScreen.kt
+- remodex-android/feature-billing/build.gradle.kts
+- remodex-android/feature-billing/src/test/java/com/remodex/ui/viewmodel/PaywallViewModelTest.kt
+
+Verification attempted:
+- Kotlin LSP diagnostics on changed Kotlin sources
+- Gradle unit-test/build execution for `core-billing`, `feature-billing`, `domain`, and `app`
+
+Verification blockers:
+- `kotlin-lsp` not installed in this environment
+- No Gradle wrapper present in `remodex-android/`
+- No system `gradle` binary present in the environment
+- No `kotlinc` binary present in the environment
+
+Result:
+- Static file-level sanity review completed
+- Android billing behavior aligned to the existing iOS subscription model (Pro entitlement, offering ordering, restore semantics, user-facing purchase errors)
+- Unit tests added so a normal Android environment can execute verification immediately once Gradle tooling is available

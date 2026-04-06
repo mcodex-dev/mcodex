@@ -1,0 +1,8 @@
+Task 2 verification notes:
+
+- Kotlin LSP diagnostics could not run because the configured Kotlin language server (`kotlin-lsp`) is not installed in this environment.
+- Gradle initially failed before reaching the parity code because of unrelated pre-existing Android build issues:
+  1. invalid `libs.google.services` classpath reference in `remodex-android/build.gradle.kts`
+  2. `domain` depended on `ConnectionState` from `core-network`, violating the declared dependency boundary
+  3. `domain` test sources lacked the Kotlin serialization plugin and JSON dependency needed for `@Serializable` test fixtures
+- All three blockers were fixed during this task so the parity compile/tests could run.

@@ -1,0 +1,42 @@
+Task 11 - Android git workflow parity hardening
+Date: 2026-04-06
+
+Implemented:
+- Upgraded `remodex-android/core-model` git result models to match bridge/iOS payloads for:
+  - `git/status`
+  - `git/commit`
+  - `git/push`
+  - `git/pull`
+  - `git/branches`
+  - `git/checkout`
+  - `git/createBranch`
+- Added working-directory scoping (`cwd`) across Android domain/data git actions and repository methods.
+- Added `GitAction.CreateBranch` and `GitActionResult.CreateBranch`.
+- Updated `GitRepositoryImpl` and `GitActionsService` so every git RPC is sent through `SessionRepository` with bound `cwd`.
+- Preserved bridge `errorCode` values in `GitException.code`.
+- Added protocol parity tests in `data-git` for request/response shapes and repository workflow coverage.
+
+Files changed:
+- remodex-android/core-model/src/main/kotlin/com/remodex/core/model/GitModels.kt
+- remodex-android/domain/src/main/kotlin/com/remodex/domain/model/GitActionModels.kt
+- remodex-android/domain/src/main/kotlin/com/remodex/domain/repository/GitRepository.kt
+- remodex-android/domain/src/main/kotlin/com/remodex/domain/usecase/GetGitStatusUseCase.kt
+- remodex-android/data-git/src/main/java/com/remodex/data/git/GitRepositoryImpl.kt
+- remodex-android/data-git/src/main/java/com/remodex/service/git/GitActionsService.kt
+- remodex-android/feature-timeline/src/main/java/com/remodex/service/git/GitActionsViewModel.kt
+- remodex-android/domain/src/test/kotlin/com/remodex/domain/usecase/UseCaseTestDoubles.kt
+- remodex-android/domain/src/test/kotlin/com/remodex/domain/usecase/ExecuteGitActionUseCaseTest.kt
+- remodex-android/data-git/build.gradle.kts
+- remodex-android/data-git/src/test/java/com/remodex/service/git/GitActionsServiceProtocolParityTest.kt
+- remodex-android/data-git/src/test/java/com/remodex/data/git/GitRepositoryWorkflowTest.kt
+
+Verification attempted:
+- `lsp_diagnostics` on changed Kotlin/KTS files -> blocked because `kotlin-lsp` is not installed in this environment.
+- `./gradlew :data-git:testDebugUnitTest` -> blocked because no Gradle wrapper exists in this checkout.
+- `./gradlew :domain:test` -> blocked because no Gradle wrapper exists in this checkout.
+- `gradle -v` -> blocked because system `gradle` is not installed.
+- `kotlinc -version` -> blocked because `kotlinc` is not installed.
+
+Verification status:
+- Automated compile/test/build verification could not be executed due missing environment tooling, not due a known failing task command inside the project.
+- Manual sanity review completed across all changed files.

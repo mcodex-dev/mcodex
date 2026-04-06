@@ -1,0 +1,34 @@
+Task 5 - Raw OkHttp transport
+
+Implemented
+- `RealtimeTransport` in `remodex-android/core-network/src/main/java/com/remodex/network/RealtimeTransport.kt`
+- `OkHttpWebSocketClient` with raw OkHttp websocket connect/send/reconnect flow
+- `ConnectionStateMachine` with DISCONNECTED -> CONNECTING -> CONNECTED -> AUTHENTICATED -> READY -> ERROR phases
+- `ReconnectPolicy` with exponential backoff and jitter
+- `MessageFramer` for protocol framing, RPC conversion, encrypted payloads, and trusted-session resolve URL rewrite
+- `CertificatePinning` helper for HTTPS/WSS pin enforcement
+- `TrustedSessionResolver` in `data-session` for trusted-session resolve HTTP integration
+- `SessionRepositoryImpl` upgraded to coordinate handshake, secure resume, replay cursor persistence, and encrypted RPC delivery
+- `PairingRepositoryImpl` upgraded to persist relay/trusted-mac metadata from QR payloads
+- Unit tests added in `core-network/src/test/java/com/remodex/network/`
+  - `ConnectionStateMachineTest.kt`
+  - `ReconnectBackoffTest.kt`
+  - `MessageFramingTest.kt`
+  - `CertificatePinningTest.kt`
+
+Additional compatibility updates
+- `SessionRepository` now exposes `sendMessage` and `sendAndAwaitResponse`
+- `GitActionsService` now routes RPC requests through `SessionRepository`
+- `SecureStore` now persists relay session metadata and last replay cursor
+- `SecureTransportManager` now signs trusted-session resolve requests
+
+Verification attempted
+- Kotlin LSP diagnostics: blocked because `kotlin-lsp` is not installed in this environment
+- Gradle/module tests: blocked because `gradle` is not installed and the repo has no wrapper script checked in
+- Kotlin compiler: blocked because `kotlinc` is not installed
+
+Key protocol decisions preserved
+- Trusted-session resolve URL rewrite follows frozen fixture behavior
+- Resume replay cursor uses `lastAppliedBridgeOutboundSeq`
+- Encrypted envelope payloads use the frozen `EncryptedPayload` shape
+- Counter replay protection stays monotonic through `SecureTransportManager`

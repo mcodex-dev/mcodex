@@ -1,0 +1,7 @@
+Verification blockers for Task 5
+
+1. `lsp_diagnostics` failed for Kotlin files because `kotlin-lsp` is configured but not installed.
+2. `gradle -v` failed with `command not found: gradle`.
+3. `kotlinc -version` failed with `command not found: kotlinc`.
+
+Because of those environment gaps, compile/test verification could not be completed locally in this shell.

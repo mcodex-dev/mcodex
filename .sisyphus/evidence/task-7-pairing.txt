@@ -1,0 +1,32 @@
+Task 7 Pairing Evidence
+=======================
+
+Files changed
+- remodex-android/core-model/src/main/kotlin/com/remodex/pairing/PairingModels.kt
+- remodex-android/domain/src/main/kotlin/com/remodex/domain/repository/PairingRepository.kt
+- remodex-android/data-session/src/main/java/com/remodex/data/session/PairingStateMachine.kt
+- remodex-android/data-session/src/main/java/com/remodex/data/session/SessionRepositories.kt
+- remodex-android/data-session/src/main/java/com/remodex/data/session/TrustedSessionResolver.kt
+- remodex-android/feature-pairing/build.gradle.kts
+- remodex-android/feature-pairing/src/main/java/com/remodex/ui/viewmodel/QRScannerViewModel.kt
+- remodex-android/feature-pairing/src/main/java/com/remodex/ui/screens/QRScannerScreen.kt
+- remodex-android/feature-pairing/src/main/java/com/remodex/ui/screens/OnboardingScreen.kt
+- remodex-android/app/src/main/java/com/remodex/ui/navigation/RenodexNavGraph.kt
+- remodex-android/feature-pairing/src/androidTest/java/com/remodex/ui/screens/PairingHappyPathTest.kt
+- remodex-android/feature-pairing/src/androidTest/java/com/remodex/ui/screens/PairingFailurePathTest.kt
+
+Implemented outcomes
+- Added PairingStateMachine with IDLE / SCANNING / VALIDATING / HANDSHAKING / CONNECTED / FAILED phases.
+- PairingRepository now exposes pairing state, trusted reconnect, scanner/reset actions, and saved pairing detection.
+- PairingRepositoryImpl now validates QR payload expiry + identity-key format, blocks duplicate scans and silent trust replacement, waits for transport READY before persisting trust, and maps revocation/keystore recovery failures into explicit UI states.
+- SessionRepositoryImpl now supports QR bootstrap with ephemeral in-memory session metadata so pairing no longer persists trust before secureReady.
+- TrustedSessionResolver now surfaces explicit re-pair and saved-session-unavailable messages instead of opaque generic errors.
+- Onboarding and QR scanner UI now render progress/error/recovery states from repository state and use biometric confirmation for high-security re-pair paths when available.
+- Added instrumented Compose tests for success and failure-path recovery UI.
+
+Verification attempted
+- lsp_diagnostics on all changed Kotlin files: blocked because kotlin-lsp is not installed in this environment.
+- Gradle verification: blocked because the repo has no Gradle wrapper and the environment has no `gradle` binary.
+
+Notes
+- The frozen QR payload contract from Task 2 still has no standalone QR signature field. The implementation therefore validates version/expiry/identity-key format at QR ingest and relies on the signed serverHello transcript inside SecureTransportManager for cryptographic Mac authenticity.

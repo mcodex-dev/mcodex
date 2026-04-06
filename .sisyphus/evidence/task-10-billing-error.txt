@@ -1,0 +1,1 @@
+Placeholder artifact created during blocker remediation. Real screenshot/error capture is unavailable in this environment because Android Gradle/device tooling is not installed.

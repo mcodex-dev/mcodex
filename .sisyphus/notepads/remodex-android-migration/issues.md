@@ -1,0 +1,6 @@
+- 2026-04-06: Task 4 conflicts with the plan's safe-recovery requirement because `EncryptedDatabaseProvider` deletes the database and allows `fallbackToDestructiveMigration` on recovery.
+- 2026-04-06: Task 7 conflicts with the secure-pairing requirement because `PairingRepositoryImpl.bootstrapTrust()` persists trust/session metadata before authenticated pairing reaches `secureReady`.
+- 2026-04-06: Task 8 remains partial: stop/interrupt is not wired, some product-parity screens/routes are missing, and the expected Task 8 evidence artifacts are absent.
+- 2026-04-06: Tasks 9-11 have implementation evidence, but failure-path evidence artifacts and rollout/parity artifacts are missing or incomplete.
+- 2026-04-06: Post-remediation verification is still environment-limited because `kotlin-lsp` is not installed and the repo still has neither `remodex-android/gradlew` nor a system `gradle` binary.
+- 2026-04-06: F3 static QA v3 found Task 8 is still partial for two code-level reasons: `TurnViewModel.sendMessage()` only calls `addOutgoingMessage(...)` instead of `sendMessage(...)`, and `TurnScreen` still hides Stop behind `isLoading` even though `TurnViewModel` never mutates `_isLoading`.

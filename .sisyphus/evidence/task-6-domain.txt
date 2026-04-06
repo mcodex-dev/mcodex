@@ -1,0 +1,40 @@
+Task 6 — Domain use cases and repository composition
+Date: 2026-04-06
+
+Implemented:
+- Added pure domain request/result models under `remodex-android/domain/src/main/kotlin/com/remodex/domain/model/`
+- Added required use cases under `remodex-android/domain/src/main/kotlin/com/remodex/domain/usecase/`
+- Expanded domain repositories for pairing validation/bootstrap, session observe/resume, thread sync, message send/stop, settings observe/update, entitlement checks, and git action execution
+- Composed repositories so local Room-backed state stays authoritative while transport events reconcile through `SessionRepositoryImpl -> conversationEvents -> data-storage repositories`
+- Added domain use case tests under `remodex-android/domain/src/test/kotlin/com/remodex/domain/usecase/`
+- Added repository authority tests under `remodex-android/data-storage/src/test/java/com/remodex/data/storage/RepositoryAuthorityTest.kt`
+
+Static validation completed:
+- `ast_grep_search` successfully matched new Kotlin use case classes
+- `ast_grep_search` successfully matched new Kotlin repository implementation methods in:
+  - `data-storage/src/main/java/com/remodex/data/storage/StorageRepositories.kt`
+  - `data-session/src/main/java/com/remodex/data/session/SessionRepositories.kt`
+  - `data-git/src/main/java/com/remodex/data/git/GitRepositoryImpl.kt`
+  - `app/src/main/java/com/remodex/di/AppBillingRepository.kt`
+- Grep consistency sweep confirmed repository implementers/fakes were updated for the widened interfaces, including the existing pairing UI tests
+
+Diagnostics / build verification attempted:
+- `lsp_diagnostics` on modified Kotlin module paths -> blocked because `kotlin-lsp` is configured but not installed (`Command not found: kotlin-lsp`)
+- `gradle -v` -> blocked (`command not found: gradle`)
+- `./gradlew test` -> blocked (`no such file or directory: ./gradlew`)
+- `kotlinc -version` -> blocked (`command not found: kotlinc`)
+
+Environment constraint summary:
+- Kotlin language server unavailable
+- Gradle wrapper absent from `remodex-android/`
+- System `gradle` absent
+- System `kotlinc` absent
+
+Files of interest:
+- `remodex-android/domain/src/main/kotlin/com/remodex/domain/model/*`
+- `remodex-android/domain/src/main/kotlin/com/remodex/domain/repository/*`
+- `remodex-android/domain/src/main/kotlin/com/remodex/domain/usecase/*`
+- `remodex-android/data-session/src/main/java/com/remodex/data/session/SessionRepositories.kt`
+- `remodex-android/data-storage/src/main/java/com/remodex/data/storage/StorageRepositories.kt`
+- `remodex-android/data-git/src/main/java/com/remodex/data/git/GitRepositoryImpl.kt`
+- `remodex-android/app/src/main/java/com/remodex/di/AppBillingRepository.kt`

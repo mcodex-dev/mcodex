@@ -1,0 +1,27 @@
+Task 4 Evidence - Encrypted Persistence
+Date: 2026-04-06
+
+Implemented:
+- `AppDatabase` upgraded to version 2 with `ThreadEntity`, `MessageEntity`, and new `ChangeSetEntity`.
+- SQLCipher dependency pinned to `net.zetetic:android-database-sqlcipher:4.5.4`.
+- `EncryptedDatabaseProvider` added to open Room with SQLCipher, validate on open, and recover from invalid/corrupted keys by clearing the stored passphrase and deleting the DB files.
+- `KeystoreWrappedDatabasePassphraseStore` added using `EncryptedSharedPreferences` + `MasterKey`.
+- `DatabaseRecoveryMonitor` added so recovery is observable instead of silently recreating state.
+- `DatabaseModule` now provides encrypted DB, DAOs, DataStore, and coroutine scope from `core-database`.
+- `ThreadRepositoryImpl` and `MessageRepositoryImpl` now expose write-through persistence methods so future socket flows can persist before UI rendering.
+- `UserPreferences` remains the non-secret settings boundary.
+
+Added tests:
+- `core-database/src/test/java/com/remodex/data/local/EncryptedDbOpenTest.kt`
+- `core-database/src/test/java/com/remodex/data/local/EntityCrudTest.kt`
+- `core-database/src/test/java/com/remodex/data/local/CorruptedKeyRecoveryTest.kt`
+- `data-storage/src/test/java/com/remodex/data/storage/FlowEmissionTest.kt`
+
+Static review notes:
+- Removed the previous plain `SharedPreferences` database passphrase implementation.
+- Avoided adding a destructive thread-list replacement path because it would cascade-delete messages and change sets.
+- Local DB remains the authoritative state boundary for repository flows.
+
+Environment verification status:
+- Kotlin LSP diagnostics: blocked (no `kotlin-lsp` installed in environment)
+- Gradle build/tests: blocked (no `gradle` binary and no `gradlew` wrapper in repository)

@@ -1,0 +1,18 @@
+Verification blockers for Task 4
+Date: 2026-04-06
+
+1. Kotlin LSP unavailable
+   - Attempted: `lsp_diagnostics` on modified Kotlin files/directories
+   - Result: `Error: LSP server 'kotlin-ls' is configured but NOT INSTALLED. Command not found: kotlin-lsp`
+
+2. Gradle unavailable
+   - Attempted: `gradle -v`
+   - Result: `zsh:1: command not found: gradle`
+
+3. Gradle wrapper unavailable
+   - Checked for `gradlew`
+   - Result: none present in the repository
+
+Impact:
+- I could not run the requested Kotlin/Room unit tests or a module build inside this environment.
+- The implementation and tests were completed, but compilation/runtime verification remains pending until Gradle tooling is available.

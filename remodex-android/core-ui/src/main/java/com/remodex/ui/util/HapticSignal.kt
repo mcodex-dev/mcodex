@@ -1,6 +1,6 @@
 package com.remodex.ui.util
 
-internal enum class HapticEvent {
+enum class HapticEvent {
     Selection,
     PrimaryAction,
     Success,
@@ -8,13 +8,13 @@ internal enum class HapticEvent {
     Notification,
 }
 
-internal sealed interface HapticSignal {
+sealed interface HapticSignal {
     data class Predefined(val effectId: Int) : HapticSignal
     data class OneShot(val durationMillis: Long) : HapticSignal
     data class Waveform(val timings: LongArray) : HapticSignal
 }
 
-internal fun resolveHapticSignal(event: HapticEvent, sdkInt: Int): HapticSignal {
+fun resolveHapticSignal(event: HapticEvent, sdkInt: Int): HapticSignal {
     return when (event) {
         HapticEvent.Selection -> {
             if (sdkInt >= android.os.Build.VERSION_CODES.Q) {

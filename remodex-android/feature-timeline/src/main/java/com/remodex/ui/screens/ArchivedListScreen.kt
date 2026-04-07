@@ -11,7 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -208,7 +208,7 @@ private fun ArchivedThreadItem(
             androidx.compose.foundation.layout.Row {
                 IconButton(onClick = onUnarchive) {
                     Icon(
-                        Icons.Default.Restore,
+                        Icons.Default.Home,
                         contentDescription = "Restore",
                         tint = MaterialTheme.colorScheme.primary
                     )

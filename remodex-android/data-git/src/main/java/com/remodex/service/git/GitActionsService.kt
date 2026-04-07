@@ -119,8 +119,9 @@ class GitActionsService @Inject constructor(
 
         return try {
             val response = sessionRepository.sendAndAwaitResponse(rpcMessage)
-            if (response.result != null) {
-                json.decodeFromJsonElement(response.result)
+            val result = response.result
+            if (result != null) {
+                json.decodeFromJsonElement(result)
             } else {
                 throw response.toGitException()
             }

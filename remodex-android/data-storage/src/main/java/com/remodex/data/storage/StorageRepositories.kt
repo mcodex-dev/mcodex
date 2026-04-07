@@ -337,14 +337,14 @@ class SettingsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateSettings(update: UpdateSettingsRequest): Result<SettingsState> = runCatching {
-        update.onboardingCompleted?.let(userPreferences::setOnboardingCompleted)
-        update.reasoningEffort?.let(userPreferences::setReasoningEffort)
-        update.accessMode?.let(userPreferences::setAccessMode)
+        update.onboardingCompleted?.let { userPreferences.setOnboardingCompleted(it) }
+        update.reasoningEffort?.let { userPreferences.setReasoningEffort(it) }
+        update.accessMode?.let { userPreferences.setAccessMode(it) }
 
         SettingsState(
-            onboardingCompleted = update.onboardingCompleted ?: onboardingCompleted.firstValue(),
-            reasoningEffort = update.reasoningEffort ?: reasoningEffort.firstValue(),
-            accessMode = update.accessMode ?: accessMode.firstValue(),
+            onboardingCompleted = update.onboardingCompleted ?: onboardingCompleted.first(),
+            reasoningEffort = update.reasoningEffort ?: reasoningEffort.first(),
+            accessMode = update.accessMode ?: accessMode.first(),
         )
     }
 }
@@ -476,7 +476,3 @@ private fun deliveryPriority(state: String): Int = when (state) {
     "delivered" -> 5
     else -> 0
 }
-
-private suspend fun Flow<Boolean>.firstValue(): Boolean = first()
-
-private suspend fun Flow<String>.firstValue(): String = first()

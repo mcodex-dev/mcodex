@@ -34,6 +34,7 @@ googleServices = "4.4.2"
 timber = "5.0.1"
 robolectric = "4.14.1"
 androidxTestCore = "1.6.1"
+sentry = "8.24.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -124,6 +125,7 @@ robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "
 # SQLCipher for encrypted database
 sqlcipher = { group = "net.zetetic", name = "android-database-sqlcipher", version.ref = "sqlcipher" }
 timber = { group = "com.jakewharton.timber", name = "timber", version.ref = "timber" }
+sentry-android = { group = "io.sentry", name = "sentry-android", version.ref = "sentry" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

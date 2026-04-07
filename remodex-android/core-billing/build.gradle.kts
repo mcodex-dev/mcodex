@@ -28,8 +28,9 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    implementation(libs.revenuecat)
-    implementation(libs.revenuecat.ui)
+    // RevenueCat dependencies removed - using stub implementation
+    // implementation(libs.revenuecat)
+    // implementation(libs.revenuecat.ui)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.timber)
 

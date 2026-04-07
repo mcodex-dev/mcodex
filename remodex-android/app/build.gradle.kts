@@ -12,6 +12,7 @@ plugins {
 val revenueCatApiKey = providers.gradleProperty("REVENUECAT_API_KEY").orNull.orEmpty()
 val revenueCatEntitlementId = providers.gradleProperty("REVENUECAT_ENTITLEMENT_ID").orNull ?: "Pro"
 val revenueCatOfferingId = providers.gradleProperty("REVENUECAT_OFFERING_ID").orNull.orEmpty()
+val sentryDsn = providers.gradleProperty("SENTRY_DSN").orNull.orEmpty()
 
 android {
     namespace = "com.remodex"
@@ -31,6 +32,7 @@ android {
         manifestPlaceholders["REVENUECAT_API_KEY"] = revenueCatApiKey
         manifestPlaceholders["REVENUECAT_ENTITLEMENT_ID"] = revenueCatEntitlementId
         manifestPlaceholders["REVENUECAT_OFFERING_ID"] = revenueCatOfferingId
+        buildConfigField("String", "SENTRY_DSN", "\"${sentryDsn.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }
 
     buildTypes {
@@ -64,6 +66,7 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "/META-INF/INDEX.LIST"
             excludes += "/META-INF/DEPENDENCIES"
+            excludes += "/META-INF/versions/*/OSGI-INF/MANIFEST.MF"
         }
     }
 }
@@ -94,6 +97,7 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
     implementation(libs.timber)
+    implementation(libs.sentry.android)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)

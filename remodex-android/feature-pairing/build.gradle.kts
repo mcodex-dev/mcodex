@@ -44,6 +44,8 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.hilt.android)
     implementation(libs.hilt.navigation.compose)
+    implementation(libs.sentry.android)
+    implementation(libs.timber)
     ksp(libs.hilt.compiler)
 
     androidTestImplementation(libs.androidx.junit)

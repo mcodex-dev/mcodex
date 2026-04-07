@@ -65,7 +65,7 @@ class DatabasePassphraseAccessException(cause: Throwable) : RuntimeException(cau
 
 internal fun Throwable.isDatabaseRecoveryEligible(): Boolean {
     return generateSequence(this) { it.cause }.any { cause ->
-        cause is net.sqlcipher.database.SQLiteException ||
+        cause is android.database.sqlite.SQLiteException ||
             cause is KeyPermanentlyInvalidatedException ||
             (cause is DatabasePassphraseAccessException && cause.cause.isPassphraseStoreRecoveryEligible())
     }

@@ -26,9 +26,13 @@ class ConnectionStateMachineTest {
         assertEquals(ConnectionPhase.DISCONNECTED, machine.state.value.phase)
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun `state machine rejects invalid ready transition`() {
         val machine = ConnectionStateMachine()
+
         machine.onReady(lastReceivedSequence = 0)
+
+        assertEquals(ConnectionPhase.ERROR, machine.state.value.phase)
+        assertEquals("Connection state changed unexpectedly.", machine.state.value.detail)
     }
 }

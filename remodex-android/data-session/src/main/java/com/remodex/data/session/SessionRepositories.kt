@@ -27,13 +27,18 @@ import com.remodex.security.SecureTransportManager
 import com.remodex.security.model.CodexTrustedMacRecord
 import com.remodex.security.model.CodexTrustedMacRegistry
 import com.remodex.security.model.RelaySessionMetadata
+import io.sentry.Breadcrumb
+import io.sentry.Sentry
+import io.sentry.SentryLevel
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,6 +46,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -53,6 +59,10 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import timber.log.Timber
+
+private const val SECURE_PROTOCOL_VERSION = 1
 
 @Singleton
 class PairingRepositoryImpl @Inject constructor(
@@ -61,6 +71,10 @@ class PairingRepositoryImpl @Inject constructor(
     private val pairingStateMachine: PairingStateMachine,
     private val pairingTrustBootstrapper: PairingTrustBootstrapper,
 ) : PairingRepository {
+
+    private companion object {
+        const val PAIRING_TIMEOUT_MILLIS = 20_000L
+    }
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -114,7 +128,12 @@ class PairingRepositoryImpl @Inject constructor(
             macDeviceId = payload.macDeviceId,
             macIdentityPublicKey = payload.macIdentityPublicKey,
             expiresAt = payload.expiresAt,
-        )
+        ).also { validatedQr ->
+            pairingSessionLog(
+                step = "QR validated",
+                detail = "relay=${validatedQr.relayUrl.redactedRelayHost()} session=${validatedQr.sessionId.redactedIdentifier()} mac=${validatedQr.macDeviceId.redactedIdentifier()}",
+            )
+        }
     }
 
     override suspend fun bootstrapTrust(validatedQr: ValidatedPairingQr): Result<Unit> = runCatching {
@@ -125,21 +144,51 @@ class PairingRepositoryImpl @Inject constructor(
         return validateQr(qrValue).fold(
             onSuccess = { validatedQr ->
                 pairingStateMachine.handshaking("Opening a secure channel to your Mac…")
+                pairingSessionLog(
+                    step = "pairing handshaking started",
+                    detail = "relay=${validatedQr.relayUrl.redactedRelayHost()} session=${validatedQr.sessionId.redactedIdentifier()}",
+                )
                 runCatching {
                     sessionRepository.connect(validatedQr = validatedQr)
-                    val readyState = sessionRepository.observeConnectionState().first { state ->
-                        state.sessionId == validatedQr.sessionId &&
-                            (state.phase == ConnectionPhase.READY || state.phase == ConnectionPhase.ERROR)
+                    val readyState = withTimeout(PAIRING_TIMEOUT_MILLIS) {
+                        sessionRepository.observeConnectionState().first { state ->
+                            (state.sessionId == validatedQr.sessionId || state.sessionId == null) &&
+                                (state.phase == ConnectionPhase.READY || state.phase == ConnectionPhase.ERROR)
+                        }
                     }
                     if (readyState.phase == ConnectionPhase.ERROR) {
                         throw IllegalStateException(readyState.detail ?: "Secure pairing failed.")
                     }
                 }.onSuccess {
+                    pairingSessionLog(
+                        step = "pairing success",
+                        detail = "session=${validatedQr.sessionId.redactedIdentifier()}",
+                    )
                     pairingStateMachine.connected("Secure pairing details saved.")
                 }.onFailure { error ->
+                    val detail = when (error) {
+                        is TimeoutCancellationException -> {
+                            pairingSessionLog(
+                                step = "pairing timeout",
+                                detail = "session=${validatedQr.sessionId.redactedIdentifier()} relay=${validatedQr.relayUrl.redactedRelayHost()}",
+                                throwable = error,
+                                sentryLevel = SentryLevel.ERROR,
+                                captureEvent = true,
+                            )
+                            "Timed out while waiting for your Mac to finish secure pairing. Check that the relay is reachable and scan again."
+                        }
+                        else -> error.message ?: "Secure pairing failed."
+                    }
+                    pairingSessionLog(
+                        step = "pairing failed reason",
+                        detail = detail,
+                        throwable = error,
+                        sentryLevel = SentryLevel.ERROR,
+                        captureEvent = true,
+                    )
                     pairingStateMachine.failed(
                         reason = PairingFailureReason.HANDSHAKE_FAILED,
-                        detail = error.message ?: "Secure pairing failed.",
+                        detail = detail,
                         primaryActionLabel = "Scan again",
                     )
                 }
@@ -150,6 +199,13 @@ class PairingRepositoryImpl @Inject constructor(
                 } else {
                     PairingFailureReason.INVALID_QR
                 }
+                pairingSessionLog(
+                    step = "pairing failed reason",
+                    detail = it.message ?: "The QR code could not be validated.",
+                    throwable = it,
+                    sentryLevel = SentryLevel.ERROR,
+                    captureEvent = true,
+                )
                 pairingStateMachine.failed(
                     reason = reason,
                     detail = it.message ?: "The QR code could not be validated.",
@@ -193,18 +249,52 @@ class SessionRepositoryImpl @Inject constructor(
 
     init {
         scope.launch {
-            realtimeTransport.connectionState.collect { state ->
-                when (state.phase) {
-                    ConnectionPhase.CONNECTED -> onTransportConnected()
-                    ConnectionPhase.DISCONNECTED,
-                    ConnectionPhase.ERROR,
-                    -> failPendingRequests(state.detail ?: "Transport disconnected")
-                    else -> Unit
+            try {
+                realtimeTransport.connectionState.collect { state ->
+                    try {
+                        when (state.phase) {
+                            ConnectionPhase.CONNECTED -> onTransportConnected()
+                            ConnectionPhase.DISCONNECTED,
+                            ConnectionPhase.ERROR,
+                            -> failPendingRequests(state.detail ?: "Transport disconnected")
+                            else -> Unit
+                        }
+                    } catch (error: Throwable) {
+                        handleUnexpectedTransportFailure(
+                            step = "transport state handling failed",
+                            error = error,
+                            fallbackDetail = "The secure connection hit an unexpected error.",
+                        )
+                    }
                 }
+            } catch (error: Throwable) {
+                handleUnexpectedTransportFailure(
+                    step = "transport state stream failed",
+                    error = error,
+                    fallbackDetail = "The secure connection stopped unexpectedly.",
+                )
             }
         }
         scope.launch {
-            realtimeTransport.inboundMessages.collect(::handleInboundMessage)
+            try {
+                realtimeTransport.inboundMessages.collect { rawText ->
+                    try {
+                        handleInboundMessage(rawText)
+                    } catch (error: Throwable) {
+                        handleUnexpectedTransportFailure(
+                            step = "inbound message handling failed",
+                            error = error,
+                            fallbackDetail = "The secure connection hit an unexpected error.",
+                        )
+                    }
+                }
+            } catch (error: Throwable) {
+                handleUnexpectedTransportFailure(
+                    step = "inbound message stream failed",
+                    error = error,
+                    fallbackDetail = "The secure connection stopped unexpectedly.",
+                )
+            }
         }
     }
 
@@ -214,6 +304,12 @@ class SessionRepositoryImpl @Inject constructor(
         pendingValidatedPairingQr = validatedQr
         activeSession = resolveSession(url, sessionId, validatedQr)
         val session = requireNotNull(activeSession)
+        if (validatedQr != null) {
+            pairingSessionLog(
+                step = "websocket connect requested",
+                detail = "relay=${session.relayUrl.redactedRelayHost()} session=${session.sessionId.redactedIdentifier()} mode=${activeHandshakeMode.name}",
+            )
+        }
         realtimeTransport.connect(
             RealtimeConnectionConfig(
                 url = session.relayUrl,
@@ -378,8 +474,20 @@ class SessionRepositoryImpl @Inject constructor(
     private fun onTransportConnected() {
         val session = activeSession ?: secureStore.getRelaySession()
         if (session == null) {
+            pairingSessionLog(
+                step = "pairing failed reason",
+                detail = "Missing relay session metadata",
+                sentryLevel = SentryLevel.ERROR,
+                captureEvent = true,
+            )
             realtimeTransport.markError("Missing relay session metadata")
             return
+        }
+        if (pendingValidatedPairingQr != null) {
+            pairingSessionLog(
+                step = "secure handshake started",
+                detail = "relay=${session.relayUrl.redactedRelayHost()} session=${session.sessionId.redactedIdentifier()} mode=${activeHandshakeMode.name}",
+            )
         }
         val pairingPayload = trustedSessionResolver.pairingPayloadForStoredSession(session)
         when (val result = secureTransportManager.initiateHandshake(pairingPayload, activeHandshakeMode)) {
@@ -406,11 +514,21 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     private fun handleServerHello(rawText: String) {
+        if (pendingValidatedPairingQr != null) {
+            pairingSessionLog(step = "serverHello handled", detail = "payloadLength=${rawText.length}")
+        }
         when (val result = secureTransportManager.processServerHello(rawText)) {
             is SecureTransportManager.HandshakeResult.ClientAuthReady -> {
                 if (realtimeTransport.sendRaw(result.clientAuthJson)) {
+                    pairingSessionLog(step = "clientAuth sent", detail = "payloadLength=${result.clientAuthJson.length}")
                     realtimeTransport.markAuthenticated()
                 } else {
+                    pairingSessionLog(
+                        step = "pairing failed reason",
+                        detail = "Failed to send clientAuth",
+                        sentryLevel = SentryLevel.ERROR,
+                        captureEvent = true,
+                    )
                     realtimeTransport.markError("Failed to send clientAuth")
                 }
             }
@@ -421,6 +539,12 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     private fun handleSecureReady(rawText: String, ready: com.remodex.protocol.SecureReady) {
+        if (pendingValidatedPairingQr != null) {
+            pairingSessionLog(
+                step = "secureReady received",
+                detail = "session=${ready.sessionId.redactedIdentifier()} epoch=${ready.keyEpoch}",
+            )
+        }
         when (val result = secureTransportManager.processSecureReady(rawText)) {
             is SecureTransportManager.HandshakeResult.Success -> {
                 val lastSequence = if (pendingValidatedPairingQr != null) {
@@ -439,10 +563,18 @@ class SessionRepositoryImpl @Inject constructor(
                 }
 
                 pendingValidatedPairingQr?.let { validatedQr ->
-                    pairingTrustBootstrapper.bootstrap(validatedQr).onFailure { error ->
-                        pendingValidatedPairingQr = null
-                        realtimeTransport.markError(error.message ?: "Failed to store trusted pairing")
-                        return
+                    scope.launch {
+                        pairingTrustBootstrapper.bootstrap(validatedQr).onFailure { error ->
+                            pendingValidatedPairingQr = null
+                            pairingSessionLog(
+                                step = "pairing failed reason",
+                                detail = error.message ?: "Failed to store trusted pairing",
+                                throwable = error,
+                                sentryLevel = SentryLevel.ERROR,
+                                captureEvent = true,
+                            )
+                            realtimeTransport.markError(error.message ?: "Failed to store trusted pairing")
+                        }
                     }
                 }
                 pendingValidatedPairingQr = null
@@ -663,4 +795,87 @@ class SessionRepositoryImpl @Inject constructor(
         pendingRequests.values.forEach { it.completeExceptionally(error) }
         pendingRequests.clear()
     }
+
+    private fun handleUnexpectedTransportFailure(
+        step: String,
+        error: Throwable,
+        fallbackDetail: String,
+    ) {
+        if (error is CancellationException) throw error
+        pendingValidatedPairingQr = null
+        val detail = error.message?.safeDetailTrimmed() ?: fallbackDetail
+        pairingSessionLog(
+            step = step,
+            detail = detail,
+            throwable = error,
+            sentryLevel = SentryLevel.ERROR,
+            captureEvent = true,
+            captureException = true,
+        )
+        failPendingRequests(detail)
+        runCatching {
+            realtimeTransport.markError(detail)
+        }.onFailure { transportError ->
+            if (transportError is CancellationException) throw transportError
+            pairingSessionLog(
+                step = "transport error propagation failed",
+                detail = transportError.message ?: "Failed to update transport error state",
+                throwable = transportError,
+                sentryLevel = SentryLevel.ERROR,
+                captureEvent = true,
+                captureException = true,
+            )
+        }
+    }
 }
+
+private const val PAIRING_DEBUG_TAG = "PairingDebug"
+
+private fun pairingSessionLog(
+    step: String,
+    detail: String? = null,
+    throwable: Throwable? = null,
+    sentryLevel: SentryLevel = SentryLevel.INFO,
+    captureEvent: Boolean = false,
+    captureException: Boolean = false,
+) {
+    val message = buildString {
+        append("PairingFlow | ")
+        append(step)
+        if (!detail.isNullOrBlank()) {
+            append(" | ")
+            append(detail.safeDetailTrimmed())
+        }
+    }
+    if (throwable != null) {
+        Timber.tag(PAIRING_DEBUG_TAG).w(throwable, message)
+    } else {
+        Timber.tag(PAIRING_DEBUG_TAG).d(message)
+    }
+    runCatching {
+        val breadcrumb = Breadcrumb()
+        breadcrumb.setCategory("pairing.session")
+        breadcrumb.setType("debug")
+        breadcrumb.setLevel(sentryLevel)
+        breadcrumb.setMessage(message)
+        Sentry.addBreadcrumb(breadcrumb)
+        if (captureException && throwable != null) {
+            Sentry.captureException(throwable)
+        }
+        if (captureEvent) {
+            Sentry.captureMessage(message)
+        }
+    }
+}
+
+private fun String.redactedIdentifier(): String {
+    if (isBlank()) return "missing"
+    if (length <= 8) return "***"
+    return "${take(4)}…${takeLast(4)}"
+}
+
+private fun String.redactedRelayHost(): String = toHttpUrlOrNull()?.host ?: "invalid-host"
+
+private fun String.safeDetailTrimmed(): String = take(160)
+
+private fun String?.safeDetail(): String = this?.safeDetailTrimmed() ?: "unknown"
